@@ -1,0 +1,2649 @@
+openapi: 3.1.0
+info:
+  title: OpenPing API
+  version: 1.0.0
+servers:
+- url: /
+security:
+- PersonalAccessToken: []
+paths:
+  /auth/me:
+    get:
+      operationId: me
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Me
+      tags:
+      - auth
+  /broadcasts/templates:
+    get:
+      description: Approved templates plus the variables each one needs at send time.
+      operationId: list_sendable_templates
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: List Sendable Templates
+      tags:
+      - broadcasts
+  /broadcasts/allowance:
+    get:
+      description: Meta's daily messaging limit and what is left of it.
+      operationId: daily_allowance
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Daily Allowance
+      tags:
+      - broadcasts
+  /broadcasts:
+    get:
+      operationId: list_broadcasts
+      parameters:
+      - explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+        style: form
+      - explode: true
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: List Broadcasts
+      tags:
+      - broadcasts
+    post:
+      description: |-
+        Queue a template broadcast now or at scheduled_at; poll GET /broadcasts/{id} for worker
+        progress.
+      operationId: create_broadcast
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BroadcastCreate"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Create Broadcast
+      tags:
+      - broadcasts
+  /broadcasts/test:
+    post:
+      description: "Send the message for real to one contact, without creating a broadcast."
+      operationId: send_test
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BroadcastTest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Send Test
+      tags:
+      - broadcasts
+  /broadcasts/media:
+    post:
+      description: Upload an attachment for use as variables.header.media_id. Sends
+        nothing.
+      operationId: upload_media
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/Body_upload_media"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Upload Media
+      tags:
+      - broadcasts
+  /broadcasts/preview:
+    post:
+      operationId: preview_broadcast
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BroadcastPreview"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Preview Broadcast
+      tags:
+      - broadcasts
+  /broadcasts/{broadcast_id}:
+    get:
+      operationId: get_broadcast
+      parameters:
+      - explode: false
+        in: path
+        name: broadcast_id
+        required: true
+        schema:
+          title: Broadcast Id
+          type: string
+        style: simple
+      - explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 100
+          maximum: 500
+          minimum: 1
+          title: Limit
+          type: integer
+        style: form
+      - explode: true
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+        style: form
+      - explode: true
+        in: query
+        name: status
+        required: false
+        schema:
+          enum:
+          - PENDING
+          - IN_FLIGHT
+          - SKIPPED
+          - SENT
+          - FAILED
+          - DELIVERED
+          - READ
+          nullable: true
+          type: string
+        style: form
+      - explode: true
+        in: query
+        name: q
+        required: false
+        schema:
+          maxLength: 100
+          nullable: true
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Get Broadcast
+      tags:
+      - broadcasts
+  /broadcasts/{broadcast_id}/report:
+    get:
+      description: |-
+        ClickHouse recipient counts matching GET /broadcasts/{id}; briefly delayed after webhooks,
+        503 if unavailable.
+      operationId: broadcast_report
+      parameters:
+      - explode: false
+        in: path
+        name: broadcast_id
+        required: true
+        schema:
+          title: Broadcast Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Broadcast Report
+      tags:
+      - broadcasts
+  /broadcasts/{broadcast_id}/retry:
+    post:
+      description: |-
+        Resume a broadcast that stopped part way. PENDING recipients only,
+        unless include_unknown is set.
+      operationId: retry_broadcast
+      parameters:
+      - explode: false
+        in: path
+        name: broadcast_id
+        required: true
+        schema:
+          title: Broadcast Id
+          type: string
+        style: simple
+      - description: "Also re-send recipients left IN_FLIGHT by a fan-out that died\
+          \ before recording an outcome. Meta may already have accepted these, so\
+          \ this can duplicate."
+        explode: true
+        in: query
+        name: include_unknown
+        required: false
+        schema:
+          default: false
+          description: "Also re-send recipients left IN_FLIGHT by a fan-out that died\
+            \ before recording an outcome. Meta may already have accepted these, so\
+            \ this can duplicate."
+          title: Include Unknown
+          type: boolean
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Retry Broadcast
+      tags:
+      - broadcasts
+  /broadcasts/{broadcast_id}/pause:
+    post:
+      description: Stop after the current chunk. Resume continues the pending recipients.
+      operationId: pause_broadcast
+      parameters:
+      - explode: false
+        in: path
+        name: broadcast_id
+        required: true
+        schema:
+          title: Broadcast Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Pause Broadcast
+      tags:
+      - broadcasts
+  /broadcasts/{broadcast_id}/cancel:
+    post:
+      description: Stop for good. Pending recipients are never sent.
+      operationId: cancel_broadcast
+      parameters:
+      - explode: false
+        in: path
+        name: broadcast_id
+        required: true
+        schema:
+          title: Broadcast Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Cancel Broadcast
+      tags:
+      - broadcasts
+  /broadcasts/{broadcast_id}/export.csv:
+    get:
+      operationId: export_broadcast
+      parameters:
+      - explode: false
+        in: path
+        name: broadcast_id
+        required: true
+        schema:
+          title: Broadcast Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Export Broadcast
+      tags:
+      - broadcasts
+  /contacts:
+    get:
+      operationId: list_contacts
+      parameters:
+      - explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 10
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+        style: form
+      - explode: true
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+        style: form
+      - explode: true
+        in: query
+        name: q
+        required: false
+        schema:
+          nullable: true
+          type: string
+        style: form
+      - explode: true
+        in: query
+        name: sort
+        required: false
+        schema:
+          default: id
+          title: Sort
+          type: string
+        style: form
+      - explode: true
+        in: query
+        name: order
+        required: false
+        schema:
+          default: desc
+          title: Order
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: List Contacts
+      tags:
+      - contacts
+    post:
+      operationId: create_contact
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactCreate"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Create Contact
+      tags:
+      - contacts
+  /contacts/{contact_id}/opt-out:
+    delete:
+      operationId: opt_in_contact
+      parameters:
+      - explode: false
+        in: path
+        name: contact_id
+        required: true
+        schema:
+          title: Contact Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Opt In Contact
+      tags:
+      - contacts
+    put:
+      description: Exclude this number from every future broadcast.
+      operationId: opt_out_contact
+      parameters:
+      - explode: false
+        in: path
+        name: contact_id
+        required: true
+        schema:
+          title: Contact Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Opt Out Contact
+      tags:
+      - contacts
+  /flows:
+    get:
+      operationId: list_flows
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: List Flows
+      tags:
+      - flows
+    post:
+      operationId: create_flow
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlowWorkflowCreate"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Create Flow
+      tags:
+      - flows
+  /flows/node-catalog:
+    get:
+      operationId: node_catalog
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Node Catalog
+      tags:
+      - flows
+  /flows/meta/whatsapp-flows:
+    get:
+      operationId: whatsapp_flows
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Whatsapp Flows
+      tags:
+      - flows
+  /flows/meta/catalogs:
+    get:
+      operationId: catalogs
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Catalogs
+      tags:
+      - flows
+  /flows/meta/catalogs/{catalog_id}/products:
+    get:
+      operationId: catalog_products
+      parameters:
+      - explode: false
+        in: path
+        name: catalog_id
+        required: true
+        schema:
+          title: Catalog Id
+          type: string
+        style: simple
+      - explode: true
+        in: query
+        name: q
+        required: false
+        schema:
+          default: ""
+          maxLength: 100
+          title: Q
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Catalog Products
+      tags:
+      - flows
+  /flows/check:
+    post:
+      operationId: check_graph
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlowGraph"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Check Graph
+      tags:
+      - flows
+  /flows/media:
+    get:
+      operationId: list_media
+      parameters:
+      - explode: true
+        in: query
+        name: kind
+        required: true
+        schema:
+          enum:
+          - image
+          - video
+          - audio
+          - document
+          - sticker
+          title: Kind
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: List Media
+      tags:
+      - flows
+    post:
+      operationId: upload_flow_media
+      parameters:
+      - explode: true
+        in: query
+        name: kind
+        required: true
+        schema:
+          enum:
+          - image
+          - video
+          - audio
+          - document
+          - sticker
+          title: Kind
+          type: string
+        style: form
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/Body_upload_flow_media"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Upload Flow Media
+      tags:
+      - flows
+  /flows/media/{media_id}/file:
+    get:
+      operationId: media_file
+      parameters:
+      - explode: false
+        in: path
+        name: media_id
+        required: true
+        schema:
+          title: Media Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Media File
+      tags:
+      - flows
+  /flows/{flow_id}:
+    delete:
+      operationId: delete_flow
+      parameters:
+      - explode: false
+        in: path
+        name: flow_id
+        required: true
+        schema:
+          title: Flow Id
+          type: string
+        style: simple
+      responses:
+        "204":
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Delete Flow
+      tags:
+      - flows
+    get:
+      operationId: get_flow
+      parameters:
+      - explode: false
+        in: path
+        name: flow_id
+        required: true
+        schema:
+          title: Flow Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Get Flow
+      tags:
+      - flows
+    patch:
+      operationId: update_flow
+      parameters:
+      - explode: false
+        in: path
+        name: flow_id
+        required: true
+        schema:
+          title: Flow Id
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlowWorkflowUpdate"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Update Flow
+      tags:
+      - flows
+  /templates:
+    get:
+      operationId: list_templates
+      parameters:
+      - explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 10
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+        style: form
+      - explode: true
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+        style: form
+      - explode: true
+        in: query
+        name: status
+        required: false
+        schema:
+          nullable: true
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: List Templates
+      tags:
+      - templates
+    post:
+      operationId: create_template
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateCreate"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Create Template
+      tags:
+      - templates
+  /templates/media:
+    post:
+      description: Upload a header sample to Meta and return the handle a template
+        needs.
+      operationId: upload_media_sample
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/Body_upload_media_sample"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Upload Media Sample
+      tags:
+      - templates
+  /templates/sync:
+    post:
+      description: Reconcile local statuses against Meta. Complements the webhook.
+      operationId: sync_templates
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Sync Templates
+      tags:
+      - templates
+  /templates/{template_id}:
+    delete:
+      operationId: delete_template
+      parameters:
+      - explode: false
+        in: path
+        name: template_id
+        required: true
+        schema:
+          title: Template Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Delete Template
+      tags:
+      - templates
+    put:
+      description: |-
+        Resubmit a template. Meta replaces components wholesale, so the body is
+        the complete template, not a patch.
+      operationId: update_template
+      parameters:
+      - explode: false
+        in: path
+        name: template_id
+        required: true
+        schema:
+          title: Template Id
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateCreate"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Update Template
+      tags:
+      - templates
+  /contacts/uploads/headers:
+    post:
+      operationId: read_headers
+      parameters:
+      - explode: true
+        in: query
+        name: file_name
+        required: true
+        schema:
+          maxLength: 255
+          minLength: 1
+          title: File Name
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Read Headers
+      tags:
+      - contacts
+  /contacts/uploads:
+    get:
+      operationId: list_uploads
+      parameters:
+      - explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 200
+          minimum: 1
+          title: Limit
+          type: integer
+        style: form
+      - explode: true
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: List Uploads
+      tags:
+      - contacts
+    post:
+      operationId: create_upload
+      parameters:
+      - explode: true
+        in: query
+        name: file_name
+        required: true
+        schema:
+          maxLength: 255
+          minLength: 1
+          title: File Name
+          type: string
+        style: form
+      - explode: true
+        in: query
+        name: mapping
+        required: false
+        schema:
+          maxLength: 10000
+          nullable: true
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Create Upload
+      tags:
+      - contacts
+  /contacts/uploads/{upload_id}:
+    get:
+      operationId: get_upload
+      parameters:
+      - explode: false
+        in: path
+        name: upload_id
+        required: true
+        schema:
+          title: Upload Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Get Upload
+      tags:
+      - contacts
+  /whatsapp/connection:
+    delete:
+      operationId: delete_connection
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Delete Connection
+      tags:
+      - whatsapp
+    get:
+      description: |-
+        Connection status. Any signed-in user may ask — the dashboard gate
+        does — but webhook details only go to someone who can manage it.
+      operationId: get_connection
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Get Connection
+      tags:
+      - whatsapp
+    put:
+      operationId: put_connection
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Put Connection
+      tags:
+      - whatsapp
+  /whatsapp/embedded-signup:
+    post:
+      description: "Finish Meta's Embedded Signup: the browser sends the pop-up's\
+        \ code and IDs."
+      operationId: embedded_signup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmbeddedSignupRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Embedded Signup
+      tags:
+      - whatsapp
+  /inbox/conversations:
+    get:
+      operationId: conversations
+      parameters:
+      - explode: true
+        in: query
+        name: q
+        required: false
+        schema:
+          default: ""
+          maxLength: 200
+          title: Q
+          type: string
+        style: form
+      - explode: true
+        in: query
+        name: unread
+        required: false
+        schema:
+          default: false
+          title: Unread
+          type: boolean
+        style: form
+      - explode: true
+        in: query
+        name: cursor
+        required: false
+        schema:
+          maxLength: 1024
+          nullable: true
+          type: string
+        style: form
+      - explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Conversations
+      tags:
+      - inbox
+    post:
+      operationId: start_conversation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Start Conversation
+      tags:
+      - inbox
+  /inbox/conversations/{cid}/messages:
+    get:
+      operationId: messages
+      parameters:
+      - explode: false
+        in: path
+        name: cid
+        required: true
+        schema:
+          title: Cid
+          type: string
+        style: simple
+      - explode: true
+        in: query
+        name: before_seq
+        required: false
+        schema:
+          minimum: 1
+          nullable: true
+          type: integer
+        style: form
+      - explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Messages
+      tags:
+      - inbox
+    post:
+      operationId: send
+      parameters:
+      - explode: false
+        in: path
+        name: cid
+        required: true
+        schema:
+          title: Cid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendBody"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Send
+      tags:
+      - inbox
+  /inbox/conversations/{cid}/read:
+    post:
+      operationId: read
+      parameters:
+      - explode: false
+        in: path
+        name: cid
+        required: true
+        schema:
+          title: Cid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Read
+      tags:
+      - inbox
+  /inbox/media:
+    post:
+      operationId: upload
+      parameters:
+      - explode: true
+        in: query
+        name: kind
+        required: true
+        schema:
+          title: Kind
+          type: string
+        style: form
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/Body_upload"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Upload
+      tags:
+      - inbox
+  /inbox/media/{asset_id}:
+    get:
+      operationId: download
+      parameters:
+      - explode: false
+        in: path
+        name: asset_id
+        required: true
+        schema:
+          title: Asset Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Download
+      tags:
+      - inbox
+  /inbox/media/{asset_id}/retry:
+    post:
+      operationId: retry_download
+      parameters:
+      - explode: false
+        in: path
+        name: asset_id
+        required: true
+        schema:
+          title: Asset Id
+          type: string
+        style: simple
+      responses:
+        "202":
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+      summary: Retry Download
+      tags:
+      - inbox
+components:
+  schemas:
+    Address:
+      properties:
+        country:
+          title: Country
+          type: string
+        postal_code:
+          title: Postal Code
+          type: string
+        address_line_1:
+          title: Address Line 1
+          type: string
+        address_line_2:
+          nullable: true
+          type: string
+        city:
+          nullable: true
+          type: string
+        state:
+          nullable: true
+          type: string
+      required:
+      - address_line_1
+      - country
+      - postal_code
+      title: Address
+    AuthenticationComponent:
+      description: |-
+        Meta generates authentication text; businesses supply OTP delivery options and optional
+        fixed-copy flags.
+      properties:
+        otp_type:
+          default: COPY_CODE
+          enum:
+          - COPY_CODE
+          - ONE_TAP
+          - ZERO_TAP
+          title: Otp Type
+          type: string
+        button_text:
+          maxLength: 25
+          nullable: true
+          type: string
+        autofill_text:
+          maxLength: 25
+          nullable: true
+          type: string
+        add_security_recommendation:
+          default: false
+          title: Add Security Recommendation
+          type: boolean
+        code_expiration_minutes:
+          maximum: 90.0
+          minimum: 1.0
+          nullable: true
+          type: integer
+        supported_apps:
+          default: []
+          items:
+            $ref: "#/components/schemas/SupportedApp"
+          title: Supported Apps
+          type: array
+        zero_tap_terms_accepted:
+          default: false
+          title: Zero Tap Terms Accepted
+          type: boolean
+      title: AuthenticationComponent
+    BodyComponent:
+      properties:
+        text:
+          maxLength: 1024
+          minLength: 1
+          title: Text
+          type: string
+        examples:
+          default: []
+          items:
+            type: string
+          title: Examples
+          type: array
+      required:
+      - text
+      title: BodyComponent
+    Body_upload:
+      properties:
+        file:
+          format: binary
+          title: File
+          type: string
+      required:
+      - file
+      title: Body_upload
+    Body_upload_flow_media:
+      properties:
+        file:
+          format: binary
+          title: File
+          type: string
+      required:
+      - file
+      title: Body_upload_flow_media
+    Body_upload_media:
+      properties:
+        file:
+          format: binary
+          title: File
+          type: string
+      required:
+      - file
+      title: Body_upload_media
+    Body_upload_media_sample:
+      properties:
+        file:
+          format: binary
+          title: File
+          type: string
+      required:
+      - file
+      title: Body_upload_media_sample
+    BroadcastCreate:
+      example:
+        variables:
+          key: ""
+        name: name
+        template_id: template_id
+        upload_id: upload_id
+        upload_ids:
+        - upload_ids
+        - upload_ids
+        - upload_ids
+        - upload_ids
+        - upload_ids
+        contact_ids:
+        - contact_ids
+        - contact_ids
+        scheduled_at: 2000-01-23T04:56:07.000+00:00
+        on_limit: wait
+        retry_held_back: false
+      properties:
+        variables:
+          additionalProperties: true
+          title: Variables
+          type: object
+        name:
+          maxLength: 120
+          minLength: 1
+          title: Name
+          type: string
+        template_id:
+          title: Template Id
+          type: string
+        upload_id:
+          nullable: true
+          type: string
+        upload_ids:
+          default: []
+          items:
+            nullable: true
+            type: string
+          maxItems: 20
+          title: Upload Ids
+          type: array
+        contact_ids:
+          default: []
+          items:
+            nullable: true
+            type: string
+          title: Contact Ids
+          type: array
+        scheduled_at:
+          format: date-time
+          nullable: true
+          type: string
+        on_limit:
+          default: wait
+          enum:
+          - wait
+          - skip
+          title: On Limit
+          type: string
+        retry_held_back:
+          default: false
+          title: Retry Held Back
+          type: boolean
+      required:
+      - name
+      - template_id
+      title: BroadcastCreate
+    BroadcastPreview:
+      description: Render one recipient's message without sending anything.
+      example:
+        variables:
+          key: ""
+        template_id: template_id
+        contact_id: contact_id
+      properties:
+        variables:
+          additionalProperties: true
+          title: Variables
+          type: object
+        template_id:
+          title: Template Id
+          type: string
+        contact_id:
+          nullable: true
+          type: string
+      required:
+      - template_id
+      title: BroadcastPreview
+    BroadcastTest:
+      description: |-
+        Send a real test message to a saved contact (so contact.* variables resolve as they do in
+        the broadcast) or to any typed phone number.
+      example:
+        variables:
+          key: ""
+        template_id: template_id
+        contact_id: contact_id
+        phone: phone
+      properties:
+        variables:
+          additionalProperties: true
+          title: Variables
+          type: object
+        template_id:
+          title: Template Id
+          type: string
+        contact_id:
+          nullable: true
+          type: string
+        phone:
+          maxLength: 40
+          nullable: true
+          type: string
+      required:
+      - template_id
+      title: BroadcastTest
+    CarouselCard:
+      example:
+        header:
+          format: TEXT
+          text: text
+          example: example
+        body: ""
+        buttons:
+        - null
+        - null
+      properties:
+        header:
+          $ref: "#/components/schemas/HeaderComponent"
+        body:
+          allOf:
+          - $ref: "#/components/schemas/BodyComponent"
+          nullable: true
+        buttons:
+          default: []
+          items:
+            $ref: "#/components/schemas/Buttons_inner"
+          title: Buttons
+          type: array
+      required:
+      - header
+      title: CarouselCard
+    ChangePasswordRequest:
+      properties:
+        current_password:
+          title: Current Password
+          type: string
+        new_password:
+          title: New Password
+          type: string
+      required:
+      - current_password
+      - new_password
+      title: ChangePasswordRequest
+    ConnectionRequest:
+      example:
+        waba_id: waba_id
+        phone_number_id: phone_number_id
+        access_token: access_token
+        app_secret: app_secret
+        webhook_verify_token: webhook_verify_token
+      properties:
+        waba_id:
+          title: Waba Id
+          type: string
+        phone_number_id:
+          title: Phone Number Id
+          type: string
+        access_token:
+          nullable: true
+          type: string
+        app_secret:
+          nullable: true
+          type: string
+        webhook_verify_token:
+          nullable: true
+          type: string
+      required:
+      - phone_number_id
+      - waba_id
+      title: ConnectionRequest
+    ContactCreate:
+      example:
+        name: name
+        phone:
+          country_code: country_code
+          number: number
+        instagram_username: instagram_username
+        facebook_user_id: facebook_user_id
+      properties:
+        name:
+          title: Name
+          type: string
+        phone:
+          $ref: "#/components/schemas/PhoneNumber"
+        instagram_username:
+          nullable: true
+          type: string
+        facebook_user_id:
+          nullable: true
+          type: string
+      required:
+      - name
+      - phone
+      title: ContactCreate
+    CopyCodeButton:
+      properties:
+        type:
+          default: COPY_CODE
+          enum:
+          - COPY_CODE
+          title: Type
+          type: string
+        example:
+          maxLength: 15
+          title: Example
+          type: string
+      required:
+      - example
+      title: CopyCodeButton
+    CreateApiTokenRequest:
+      properties:
+        name:
+          title: Name
+          type: string
+        expires_in_days:
+          nullable: true
+          type: integer
+      required:
+      - name
+      title: CreateApiTokenRequest
+    EmbeddedSignupRequest:
+      example:
+        waba_id: waba_id
+        phone_number_id: phone_number_id
+        code: code
+        pin: pin
+      properties:
+        waba_id:
+          title: Waba Id
+          type: string
+        phone_number_id:
+          title: Phone Number Id
+          type: string
+        code:
+          title: Code
+          type: string
+        pin:
+          title: Pin
+          type: string
+      required:
+      - code
+      - phone_number_id
+      - pin
+      - waba_id
+      title: EmbeddedSignupRequest
+    FlowButton:
+      description: Opens a published WhatsApp Flow from the template.
+      properties:
+        type:
+          default: FLOW
+          enum:
+          - FLOW
+          title: Type
+          type: string
+        text:
+          maxLength: 25
+          title: Text
+          type: string
+        flow_id:
+          maxLength: 64
+          minLength: 1
+          title: Flow Id
+          type: string
+        flow_action:
+          default: NAVIGATE
+          enum:
+          - NAVIGATE
+          - DATA_EXCHANGE
+          title: Flow Action
+          type: string
+        navigate_screen:
+          nullable: true
+          type: string
+      required:
+      - flow_id
+      - text
+      title: FlowButton
+    FlowEdge:
+      example:
+        id: id
+        source: source
+        source_port: out
+        target: target
+      properties:
+        id:
+          title: Id
+          type: string
+        source:
+          title: Source
+          type: string
+        source_port:
+          default: out
+          title: Source Port
+          type: string
+        target:
+          title: Target
+          type: string
+      required:
+      - id
+      - source
+      - target
+      title: FlowEdge
+    FlowGraph:
+      example:
+        nodes:
+        - id: id
+          type: type
+          position:
+            x: 0.8008281904610115
+            "y": 6.027456183070403
+          properties:
+            key: ""
+        - id: id
+          type: type
+          position:
+            x: 0.8008281904610115
+            "y": 6.027456183070403
+          properties:
+            key: ""
+        edges:
+        - id: id
+          source: source
+          source_port: out
+          target: target
+        - id: id
+          source: source
+          source_port: out
+          target: target
+      properties:
+        nodes:
+          items:
+            $ref: "#/components/schemas/FlowNode"
+          title: Nodes
+          type: array
+          default: null
+        edges:
+          default: []
+          items:
+            $ref: "#/components/schemas/FlowEdge"
+          title: Edges
+          type: array
+      required:
+      - nodes
+      title: FlowGraph
+    FlowNode:
+      example:
+        id: id
+        type: type
+        position:
+          x: 0.8008281904610115
+          "y": 6.027456183070403
+        properties:
+          key: ""
+      properties:
+        id:
+          title: Id
+          type: string
+        type:
+          title: Type
+          type: string
+        position:
+          $ref: "#/components/schemas/Position"
+        properties:
+          additionalProperties: true
+          default: {}
+          title: Properties
+          type: object
+      required:
+      - id
+      - position
+      - type
+      title: FlowNode
+    FlowWorkflowCreate:
+      example:
+        name: name
+        graph:
+          nodes:
+          - id: id
+            type: type
+            position:
+              x: 0.8008281904610115
+              "y": 6.027456183070403
+            properties:
+              key: ""
+          - id: id
+            type: type
+            position:
+              x: 0.8008281904610115
+              "y": 6.027456183070403
+            properties:
+              key: ""
+          edges:
+          - id: id
+            source: source
+            source_port: out
+            target: target
+          - id: id
+            source: source
+            source_port: out
+            target: target
+      properties:
+        name:
+          maxLength: 120
+          minLength: 1
+          title: Name
+          type: string
+        graph:
+          $ref: "#/components/schemas/FlowGraph"
+      required:
+      - graph
+      - name
+      title: FlowWorkflowCreate
+    FlowWorkflowUpdate:
+      example:
+        name: name
+        status: draft
+        graph: ""
+      properties:
+        name:
+          maxLength: 120
+          minLength: 1
+          nullable: true
+          type: string
+        status:
+          enum:
+          - draft
+          - live
+          nullable: true
+          type: string
+        graph:
+          allOf:
+          - $ref: "#/components/schemas/FlowGraph"
+          nullable: true
+      title: FlowWorkflowUpdate
+    FooterComponent:
+      properties:
+        text:
+          maxLength: 60
+          title: Text
+          type: string
+      required:
+      - text
+      title: FooterComponent
+    HTTPValidationError:
+      example:
+        detail:
+        - loc:
+          - Location_inner
+          - Location_inner
+          msg: msg
+          type: type
+          input: ""
+          ctx: {}
+        - loc:
+          - Location_inner
+          - Location_inner
+          msg: msg
+          type: type
+          input: ""
+          ctx: {}
+      properties:
+        detail:
+          items:
+            $ref: "#/components/schemas/ValidationError"
+          title: Detail
+          type: array
+          default: null
+      title: HTTPValidationError
+    HeaderComponent:
+      example:
+        format: TEXT
+        text: text
+        example: example
+      properties:
+        format:
+          enum:
+          - TEXT
+          - IMAGE
+          - VIDEO
+          - DOCUMENT
+          - LOCATION
+          - PRODUCT
+          title: Format
+          type: string
+        text:
+          maxLength: 60
+          nullable: true
+          type: string
+        example:
+          nullable: true
+          type: string
+      required:
+      - format
+      title: HeaderComponent
+    LimitedTimeOffer:
+      properties:
+        text:
+          maxLength: 16
+          title: Text
+          type: string
+        has_expiration:
+          default: true
+          title: Has Expiration
+          type: boolean
+      required:
+      - text
+      title: LimitedTimeOffer
+    LoginRequest:
+      properties:
+        email:
+          title: Email
+          type: string
+        password:
+          title: Password
+          type: string
+      required:
+      - email
+      - password
+      title: LoginRequest
+    PhoneNumber:
+      example:
+        country_code: country_code
+        number: number
+      properties:
+        country_code:
+          title: Country Code
+          type: string
+        number:
+          title: Number
+          type: string
+      required:
+      - country_code
+      - number
+      title: PhoneNumber
+    PhoneNumberButton:
+      properties:
+        type:
+          default: PHONE_NUMBER
+          enum:
+          - PHONE_NUMBER
+          title: Type
+          type: string
+        text:
+          maxLength: 25
+          title: Text
+          type: string
+        phone_number:
+          maxLength: 20
+          title: Phone Number
+          type: string
+      required:
+      - phone_number
+      - text
+      title: PhoneNumberButton
+    Position:
+      example:
+        x: 0.8008281904610115
+        "y": 6.027456183070403
+      properties:
+        x:
+          title: X
+          type: number
+        "y":
+          title: "Y"
+          type: number
+      required:
+      - x
+      - "y"
+      title: Position
+    QuickReplyButton:
+      example:
+        type: QUICK_REPLY
+        text: text
+      properties:
+        type:
+          default: QUICK_REPLY
+          enum:
+          - QUICK_REPLY
+          title: Type
+          type: string
+        text:
+          maxLength: 25
+          title: Text
+          type: string
+      required:
+      - text
+      title: QuickReplyButton
+    ReadBody:
+      example:
+        through_seq: 0
+      properties:
+        through_seq:
+          minimum: 0.0
+          title: Through Seq
+          type: integer
+      required:
+      - through_seq
+      title: ReadBody
+    SendBody:
+      additionalProperties: false
+      example:
+        type: text
+        text: ""
+        template_id: template_id
+        variables:
+          key: ""
+        asset_id: asset_id
+        reply_to: reply_to
+        emoji: ""
+        resend_of: resend_of
+        confirm_duplicate_risk: false
+      properties:
+        type:
+          default: text
+          enum:
+          - text
+          - template
+          - image
+          - audio
+          - video
+          - document
+          - sticker
+          - reaction
+          title: Type
+          type: string
+        text:
+          default: ""
+          maxLength: 4096
+          title: Text
+          type: string
+        template_id:
+          nullable: true
+          type: string
+        variables:
+          additionalProperties: true
+          title: Variables
+          type: object
+        asset_id:
+          nullable: true
+          type: string
+        reply_to:
+          nullable: true
+          type: string
+        emoji:
+          default: ""
+          maxLength: 16
+          title: Emoji
+          type: string
+        resend_of:
+          nullable: true
+          type: string
+        confirm_duplicate_risk:
+          default: false
+          title: Confirm Duplicate Risk
+          type: boolean
+      title: SendBody
+    SignupRequest:
+      properties:
+        first_name:
+          title: First Name
+          type: string
+        last_name:
+          title: Last Name
+          type: string
+        phone:
+          $ref: "#/components/schemas/PhoneNumber"
+        org_name:
+          title: Org Name
+          type: string
+        address:
+          $ref: "#/components/schemas/Address"
+        org_website:
+          nullable: true
+          type: string
+        email:
+          title: Email
+          type: string
+        password:
+          title: Password
+          type: string
+      required:
+      - address
+      - email
+      - first_name
+      - last_name
+      - org_name
+      - password
+      - phone
+      title: SignupRequest
+    StartBody:
+      example:
+        contact_id: contact_id
+      properties:
+        contact_id:
+          title: Contact Id
+          type: string
+      required:
+      - contact_id
+      title: StartBody
+    SupportedApp:
+      description: One Android build allowed to receive a one-tap / zero-tap code.
+      properties:
+        package_name:
+          title: Package Name
+          type: string
+        signature_hash:
+          title: Signature Hash
+          type: string
+      required:
+      - package_name
+      - signature_hash
+      title: SupportedApp
+    TemplateCreate:
+      example:
+        name: name
+        category: MARKETING
+        language: en_US
+        template_type: STANDARD
+        parameter_format: POSITIONAL
+        sub_category: ORDER_DETAILS
+        message_send_ttl_seconds: 0
+        header: ""
+        body: ""
+        footer: ""
+        buttons:
+        - type: QUICK_REPLY
+          text: text
+        - type: QUICK_REPLY
+          text: text
+        authentication: ""
+        carousel:
+        - header:
+            format: TEXT
+            text: text
+            example: example
+          body: ""
+          buttons:
+          - null
+          - null
+        - header:
+            format: TEXT
+            text: text
+            example: example
+          body: ""
+          buttons:
+          - null
+          - null
+        limited_time_offer: ""
+      properties:
+        name:
+          title: Name
+          type: string
+        category:
+          enum:
+          - MARKETING
+          - UTILITY
+          - AUTHENTICATION
+          title: Category
+          type: string
+        language:
+          default: en_US
+          title: Language
+          type: string
+        template_type:
+          default: STANDARD
+          enum:
+          - STANDARD
+          - AUTHENTICATION
+          - CAROUSEL
+          - LIMITED_TIME_OFFER
+          - CATALOG
+          - MPM
+          - SPM
+          - CALL_PERMISSION_REQUEST
+          title: Template Type
+          type: string
+        parameter_format:
+          default: POSITIONAL
+          enum:
+          - POSITIONAL
+          - NAMED
+          title: Parameter Format
+          type: string
+        sub_category:
+          enum:
+          - ORDER_DETAILS
+          - ORDER_STATUS
+          nullable: true
+          type: string
+        message_send_ttl_seconds:
+          exclusiveMinimum: true
+          minimum: 0.0
+          nullable: true
+          type: integer
+        header:
+          allOf:
+          - $ref: "#/components/schemas/HeaderComponent"
+          nullable: true
+        body:
+          allOf:
+          - $ref: "#/components/schemas/BodyComponent"
+          nullable: true
+        footer:
+          allOf:
+          - $ref: "#/components/schemas/FooterComponent"
+          nullable: true
+        buttons:
+          default: []
+          items:
+            $ref: "#/components/schemas/Buttons_inner"
+          title: Buttons
+          type: array
+        authentication:
+          allOf:
+          - $ref: "#/components/schemas/AuthenticationComponent"
+          nullable: true
+        carousel:
+          default: []
+          items:
+            $ref: "#/components/schemas/CarouselCard"
+          title: Carousel
+          type: array
+        limited_time_offer:
+          allOf:
+          - $ref: "#/components/schemas/LimitedTimeOffer"
+          nullable: true
+      required:
+      - category
+      - name
+      title: TemplateCreate
+    UpdateBusinessRequest:
+      properties:
+        org_name:
+          title: Org Name
+          type: string
+        org_website:
+          default: ""
+          title: Org Website
+          type: string
+        address_line_1:
+          default: ""
+          title: Address Line 1
+          type: string
+        city:
+          default: ""
+          title: City
+          type: string
+        state:
+          default: ""
+          title: State
+          type: string
+        postal_code:
+          default: ""
+          title: Postal Code
+          type: string
+        country:
+          default: ""
+          title: Country
+          type: string
+        timezone:
+          default: ""
+          title: Timezone
+          type: string
+      required:
+      - org_name
+      title: UpdateBusinessRequest
+    UpdateProfileRequest:
+      properties:
+        first_name:
+          title: First Name
+          type: string
+        last_name:
+          default: ""
+          title: Last Name
+          type: string
+        email:
+          title: Email
+          type: string
+        phone:
+          title: Phone
+          type: string
+      required:
+      - email
+      - first_name
+      - phone
+      title: UpdateProfileRequest
+    UrlButton:
+      properties:
+        type:
+          default: URL
+          enum:
+          - URL
+          title: Type
+          type: string
+        text:
+          maxLength: 25
+          title: Text
+          type: string
+        url:
+          maxLength: 2000
+          title: Url
+          type: string
+        example:
+          nullable: true
+          type: string
+      required:
+      - text
+      - url
+      title: UrlButton
+    ValidationError:
+      example:
+        loc:
+        - Location_inner
+        - Location_inner
+        msg: msg
+        type: type
+        input: ""
+        ctx: {}
+      properties:
+        loc:
+          items:
+            $ref: "#/components/schemas/Location_inner"
+          title: Location
+          type: array
+          default: null
+        msg:
+          title: Message
+          type: string
+        type:
+          title: Error Type
+          type: string
+        input:
+          title: Input
+        ctx:
+          title: Context
+          type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    VoiceCallButton:
+      description: Starts a WhatsApp call to the business. Needs the Calling API enabled.
+      properties:
+        type:
+          default: VOICE_CALL
+          enum:
+          - VOICE_CALL
+          title: Type
+          type: string
+        text:
+          maxLength: 25
+          title: Text
+          type: string
+      required:
+      - text
+      title: VoiceCallButton
+    Buttons_inner:
+      discriminator:
+        mapping:
+          COPY_CODE: "#/components/schemas/CopyCodeButton"
+          FLOW: "#/components/schemas/FlowButton"
+          PHONE_NUMBER: "#/components/schemas/PhoneNumberButton"
+          QUICK_REPLY: "#/components/schemas/QuickReplyButton"
+          URL: "#/components/schemas/UrlButton"
+          VOICE_CALL: "#/components/schemas/VoiceCallButton"
+        propertyName: type
+      oneOf:
+      - $ref: "#/components/schemas/QuickReplyButton"
+      - $ref: "#/components/schemas/UrlButton"
+      - $ref: "#/components/schemas/PhoneNumberButton"
+      - $ref: "#/components/schemas/CopyCodeButton"
+      - $ref: "#/components/schemas/FlowButton"
+      - $ref: "#/components/schemas/VoiceCallButton"
+    Location_inner:
+      anyOf:
+      - type: string
+      - type: integer
+  securitySchemes:
+    PersonalAccessToken:
+      scheme: bearer
+      type: http
